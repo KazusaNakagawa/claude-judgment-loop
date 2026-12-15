@@ -3,7 +3,7 @@
 
 Records human verdicts (reject / revise / note) as one JSON object per line in
 judgments.jsonl. The only required human input is --reason; everything else is
-auto-filled or inherited.
+auto-filled or defaulted.
 
 Data location (kept out of your config repo): $JUDGMENT_LOOP_DIR, default
 ~/.local/share/judgment-loop/
@@ -77,19 +77,13 @@ def next_id(events: list[dict], now: datetime) -> str:
     return f"{prefix}{seq:03d}"
 
 
-def last_domain(events: list[dict]) -> str | None:
-    for e in reversed(events):
-        if e.get("domain"):
-            return e["domain"]
-    return None
+# Neutral bucket for captures without --domain. Inheriting the previous
+# event's domain mislabeled judgments whenever the topic changed.
+DEFAULT_DOMAIN = "general"
 
 
 def build_event(subcmd: str, args, events: list[dict], now: datetime) -> dict:
-    domain = args.domain or last_domain(events)
-    if not domain:
-        raise SystemExit(
-            "error: --domain is required (no prior event to inherit from)"
-        )
+    domain = args.domain or DEFAULT_DOMAIN
 
     event = {
         "id": next_id(events, now),
@@ -142,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         sp = sub.add_parser(name, help=help_text)
         sp.add_argument("--reason", required=True, help="why (the core human input)")
-        sp.add_argument("--domain", help="judgment domain; inherits last if omitted")
+        sp.add_argument("--domain", help=f"judgment domain (default: {DEFAULT_DOMAIN})")
         sp.add_argument("--fix", help="correction / how it should have been")
         sp.add_argument("--context", help="what was being generated")
         sp.add_argument("--digest", help="digest of the rejected output")
