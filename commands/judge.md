@@ -14,16 +14,19 @@ Low-friction capture of a human verdict into the learning loop. Wraps the
 
 Run the `judge` CLI with the arguments the user passed in `$ARGUMENTS`.
 
-- If `$ARGUMENTS` already looks complete (a subcommand + `--reason`), run it as-is:
+- If `$ARGUMENTS` already looks complete (a subcommand + `--reason`), run it
+  as-is, adding `--domain` if it is missing:
   ```bash
   judge $ARGUMENTS
   ```
 - If the user described a judgment in prose instead of flags, translate it:
   pick the subcommand (`reject` / `revise` / `note`), distill the core `--reason`
-  in one line, add `--fix` when there is a correction, and infer `--domain`
-  (e.g. code-review / workflow / security / writing) from context. Then run it.
-- `--domain` is inherited from the last logged event when omitted, so prefer
-  leaving it off if the session already established one.
+  in one line, and add `--fix` when there is a correction. Then run it.
+- **Always pass `--domain`, inferred from what this judgment is about**, not
+  from the session's earlier topic. Omitted, it falls back to `general`, which
+  distill can't route. Reuse an existing domain where one fits (`judge stats`
+  lists them), e.g. `workflow`, `code-review`, `security`, `docs`, `testing`,
+  `writing`. Coin a new one only when none fits.
 
 ## Subcommands
 

@@ -93,16 +93,19 @@ class TestIdAutonumber(JudgeCase):
         self.assertEqual(seqs, ["001", "002", "003"])
 
 
-class TestDomainInheritance(JudgeCase):
-    def test_domain_inherited_from_last_event_when_omitted(self):
+class TestDomainDefault(JudgeCase):
+    # Inheriting the previous event's domain silently mislabeled judgments
+    # whenever the topic changed between captures, so an omitted --domain
+    # falls back to a neutral default instead.
+    def test_omitted_domain_does_not_inherit_last_event(self):
         self.run_judge("reject", "--domain", "code-review", "--reason", "first")
         self.run_judge("reject", "--reason", "second")  # no --domain
         events = self.read_log()
-        self.assertEqual(events[1]["domain"], "code-review")
+        self.assertEqual(events[1]["domain"], "general")
 
-    def test_domain_required_when_no_prior_event(self):
-        proc = self.run_judge("reject", "--reason", "r", expect_ok=False)
-        self.assertNotEqual(proc.returncode, 0)
+    def test_omitted_domain_defaults_when_log_is_empty(self):
+        self.run_judge("reject", "--reason", "r")
+        self.assertEqual(self.read_log()[0]["domain"], "general")
 
 
 class TestTags(JudgeCase):
